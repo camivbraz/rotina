@@ -321,7 +321,6 @@
 
 <header>
   <h1>Dashboard de Faturas — Nubank + Itaú</h1>
-  <div class="subtitle">Dados extraídos e verificados linha a linha dos PDFs originais (20 faturas, nov/2025–jan/2027) · atualizado em 20/12/2026</div>
 </header>
 
 <section class="fc-wrap">
@@ -739,14 +738,14 @@ function renderFaturaCategorias() {
                        .sort((a, b) => (b[1].itau + b[1].nu) - (a[1].itau + a[1].nu));
     const max = Math.max(1, ...cats.map(([, c]) => c.itau + c.nu));
     const sub = sel === mesAtual
-      ? `Itaú fechada em 17/12, vence ${it.fatura_fechada_venc} — todos os lançamentos. Nubank é projeção pelas parcelas.`
-      : `Só parcelas já contratadas — compras novas ainda vão somar aqui. Nubank é projeção pelas parcelas.`;
+      ? `Vence ${it.fatura_fechada_venc}.`
+      : `Só as parcelas que já existem — vai subir com compras novas.`;
     document.getElementById('fcBody').innerHTML = `
       <div class="fc-head">
         <div class="fc-total">${fmtMoney(total(sel))}</div>
         <div class="muted" style="font-size:13px;"><span class="itau-label"><span class="bank-dot itau"></span>Itaú ${fmtMoney(m.itau)}</span> &nbsp; <span class="nubank-label"><span class="bank-dot nubank"></span>Nubank ${fmtMoney(m.nu)}</span></div>
       </div>
-      <div class="fc-sub">${sub} Toque numa categoria pra ver o que tem nela.</div>
+      <div class="fc-sub">${sub}</div>
       ${cats.map(([nome, c]) => {
         const v = c.itau + c.nu, pct = (v / total(sel) * 100);
         const itens = c.itens.slice().sort((a, b) => b.valor - a.valor).map(x =>
