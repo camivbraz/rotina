@@ -335,7 +335,7 @@
 <div class="view" id="faturas" style="margin-left:-16px; margin-right:-16px; max-width:none;">
 
 <p style="font-size:13px;color:var(--suave);margin:0 16px 10px">⚠️ Ciclo de 03/11 (Nubank) e 01/11 (Itaú) — ambos já pagos — ainda não foram incorporados aos totais abaixo. Dashboard parado no ciclo de 07/10.</p>
-<iframe id="faturasFrame" src="faturas.html" style="display:block; width:100%; min-height:400px; border:none;"></iframe>
+<iframe id="faturasFrame" style="display:block; width:100%; min-height:400px; border:none;"></iframe>
 
 </div>
 
@@ -380,6 +380,8 @@ function trocar(id, btn) {
   if (id === 'bonjovi') { setTimeout(function(){ ajustarAlturaIframe('bonjoviFrame'); }, 50); }
 }
 
+// sempre busca a versão mais nova das faturas (o navegador guardava cópia antiga por 10 min)
+document.getElementById('faturasFrame').src = 'faturas.html?v=' + Date.now();
 document.getElementById('faturasFrame').addEventListener('load', function() {
   ajustarAlturaIframe('faturasFrame');
   try {
