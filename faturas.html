@@ -217,6 +217,16 @@
   .totals-table-wrap { overflow-x: auto; }
 
   .cat-chart { margin-bottom: 10px; }
+  .catmes-wrap { margin: 4px 0 14px; }
+  .catmes-wrap h3 { font-size: 14px; margin: 14px 0 2px; font-weight: 650; }
+  .catmes-scroll { overflow-x: auto; border: 1px solid var(--border, #e6d9d2); border-radius: 8px; }
+  table.catmes { border-collapse: collapse; font-size: 12.5px; white-space: nowrap; }
+  table.catmes th, table.catmes td { padding: 6px 9px; text-align: right; border-bottom: 1px solid rgba(0,0,0,0.05); }
+  table.catmes th { position: sticky; top: 0; background: #f5ece8; font-weight: 600; }
+  table.catmes td:first-child, table.catmes th:first-child { position: sticky; left: 0; text-align: left; background: #fdfaf8; z-index: 1; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+  table.catmes th:first-child { background: #f5ece8; z-index: 2; }
+  table.catmes tr.total td { font-weight: 700; border-top: 2px solid rgba(0,0,0,0.12); }
+  table.catmes td.vazio { color: #c9bdb6; }
   .cat-bar-row {
     display: flex;
     align-items: center;
@@ -368,6 +378,11 @@
   <div class="totals-panel" id="totalsPanel">
     <div class="cat-chart" id="categoryChart" style="display:none;"></div>
     <div class="count muted" id="categoryChartHint" style="display:none; margin-bottom:8px;">Clique numa categoria para ver as transações dela na tabela abaixo. Clique de novo pra tirar o filtro.</div>
+    <div class="catmes-wrap" id="catMesWrap" style="display:none;">
+      <h3>Gasto por categoria em cada mês</h3>
+      <div class="count muted" style="margin-bottom:6px;">Mês da fatura (vencimento), mais recente à esquerda. Parcela conta no mês em que foi cobrada. Valor líquido: compras + IOF − estornos. Arraste pro lado pra ver os meses anteriores.</div>
+      <div class="catmes-scroll"><table class="catmes" id="catMesTable"></table></div>
+    </div>
     <button class="detail-toggle" id="catTableToggle" type="button" style="display:none;">Ver tabela <span class="arrow">▾</span></button>
     <div class="totals-table-wrap" id="totalsTableWrap">
       <table class="totals-table" id="totalsTable"></table>
@@ -538,6 +553,31 @@ function renderSummary(rows) {
   ).join('');
 }
 
+function renderCatMes(rows, catKeys) {
+  const cell = {}, colTot = {};
+  rows.forEach(d => {
+    if (d.type === 'pagamento') return;
+    const m = monthKey(d.venc), c = d.category;
+    cell[c] = cell[c] || {};
+    cell[c][m] = (cell[c][m] || 0) + d.value;
+    colTot[m] = (colTot[m] || 0) + d.value;
+  });
+  const meses = Object.keys(colTot).sort().reverse();
+  const cats = catKeys.filter(c => cell[c]);
+  const maxCell = Math.max(1, ...cats.flatMap(c => meses.map(m => cell[c][m] || 0)));
+  const shade = v => v > 0 ? `background: rgba(190,18,60,${(0.04 + 0.30 * v / maxCell).toFixed(3)})` : '';
+  const money = v => Math.round(v).toLocaleString('pt-BR');
+  let html = '<thead><tr><th>Categoria</th>' + meses.map(m => `<th>${monthLabel(m)}</th>`).join('') + '</tr></thead><tbody>';
+  cats.forEach(c => {
+    html += `<tr><td title="${catLabel(c)}">${c === '—' ? 'IOF' : catLabel(c)}</td>` + meses.map(m => {
+      const v = cell[c][m] || 0;
+      return Math.abs(v) < 0.005 ? '<td class="vazio">—</td>' : `<td style="${shade(v)}">${money(v)}</td>`;
+    }).join('') + '</tr>';
+  });
+  html += '<tr class="total"><td>Total</td>' + meses.map(m => `<td>${money(colTot[m])}</td>`).join('') + '</tr></tbody>';
+  document.getElementById('catMesTable').innerHTML = html;
+}
+
 function renderTotals(rows) {
   const panel = document.getElementById('totalsPanel');
   if (groupBy === 'none') { panel.classList.remove('show'); return; }
@@ -577,7 +617,10 @@ function renderTotals(rows) {
   const toggleBtn = document.getElementById('catTableToggle');
   const tableWrap = document.getElementById('totalsTableWrap');
 
+  const catMesWrap = document.getElementById('catMesWrap');
   if (groupBy === 'category') {
+    catMesWrap.style.display = '';
+    renderCatMes(rows, keys);
     chartEl.style.display = '';
     hintEl.style.display = '';
     toggleBtn.style.display = '';
@@ -628,6 +671,7 @@ function renderTotals(rows) {
       chartEl.appendChild(row);
     });
   } else {
+    catMesWrap.style.display = 'none';
     chartEl.style.display = 'none';
     hintEl.style.display = 'none';
     toggleBtn.style.display = 'none';
