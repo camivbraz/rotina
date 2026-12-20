@@ -251,6 +251,8 @@
   }
   .cat-bar-row:hover { background: rgba(190,18,60,0.06); }
   .cat-bar-row.selected { background: rgba(190,18,60,0.1); }
+  .totals-table tr.tot-row:hover td { background: rgba(190,18,60,0.05); }
+  .totals-table tr.tot-row.selected td { background: rgba(190,18,60,0.1); font-weight: 650; }
   .cat-bar-label {
     width: 190px;
     flex: 0 0 190px;
@@ -388,7 +390,6 @@
 <div class="groupbar">
   <div class="group-toggle">
     <span class="muted" style="font-size:12px;">Agrupar totais por:</span>
-    <span class="chip" data-group="none">nenhum</span>
     <span class="chip" data-group="month">mês</span>
     <span class="chip" data-group="card">cartão</span>
     <span class="chip" data-group="fatura">fatura</span>
@@ -396,7 +397,7 @@
   </div>
   <div class="totals-panel" id="totalsPanel">
     <div class="cat-chart" id="categoryChart" style="display:none;"></div>
-    <div class="count muted" id="categoryChartHint" style="display:none; margin-bottom:8px;">Clique numa categoria para ver as transações dela na tabela abaixo. Clique de novo pra tirar o filtro.</div>
+    <div class="count muted" id="categoryChartHint" style="display:none; margin-bottom:8px;">Toque numa categoria pra ver os lançamentos. Toque de novo pra fechar.</div>
     <button class="detail-toggle" id="catTableToggle" type="button" style="display:none;">Ver tabela <span class="arrow">▾</span></button>
     <div class="totals-table-wrap" id="totalsTableWrap">
       <table class="totals-table" id="totalsTable"></table>
@@ -404,7 +405,9 @@
   </div>
 </div>
 
-<div class="table-wrap">
+<div class="count muted" id="txHint" style="padding:6px 28px 24px;">Toque numa categoria, mês, cartão ou fatura acima pra ver os lançamentos.</div>
+<div class="table-wrap" id="txWrap" style="display:none;">
+  <div class="count" id="txTitulo" style="font-weight:650;margin-bottom:6px;"></div>
   <table>
     <thead>
       <tr>
@@ -455,7 +458,8 @@ function catLabel(c) { return CATEGORY_LABELS[c] || c; }
 let sortKey = 'date';
 let sortDir = 'desc';
 let activeTypes = new Set();
-let groupBy = 'none';
+let groupBy = 'category';
+let faturaSel = '';
 
 function fmtMoney(v) {
   const s = Math.abs(v).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -528,6 +532,7 @@ function getFiltered() {
     if (card && d.card !== card) return false;
     if (month && monthKey(d.date) !== month) return false;
     if (category && d.category !== category) return false;
+    if (faturaSel && d.fatura !== faturaSel) return false;
     if (activeTypes.size && !activeTypes.has(d.type)) return false;
     if (q) {
       const hay = `${d.desc} ${d.fatura} ${d.card} ${d.bank} ${d.category}`.toLowerCase();
@@ -567,6 +572,24 @@ function renderSummary(rows) {
   ).join('');
 }
 
+const SEL_IDS = { month: 'monthFilter', card: 'cardFilter', category: 'categoryFilter' };
+function selAtual(k) {
+  if (groupBy === 'fatura') return faturaSel === k;
+  return SEL_IDS[groupBy] && document.getElementById(SEL_IDS[groupBy]).value === k;
+}
+function selecionar(k) {
+  const ja = selAtual(k);
+  ['monthFilter','cardFilter','categoryFilter'].forEach(id => document.getElementById(id).value = '');
+  faturaSel = '';
+  if (!ja) { if (groupBy === 'fatura') faturaSel = k; else document.getElementById(SEL_IDS[groupBy]).value = k; }
+  render();
+  if (!ja) abrirLista();
+}
+function abrirLista() {
+  const el = document.getElementById('txWrap');
+  if (el.style.display !== 'none') el.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
 function renderTotals(rows) {
   const panel = document.getElementById('totalsPanel');
   if (groupBy === 'none') { panel.classList.remove('show'); return; }
@@ -596,10 +619,13 @@ function renderTotals(rows) {
   keys.forEach(k => {
     const g = groups[k];
     const net = g.compras + g.estornos + g.iof;
-    html += `<tr><td>${labelFn(k)}</td><td>${g.count}</td><td class="val">${fmtMoney(g.compras)}</td><td class="val">${fmtMoney(g.estornos)}</td><td class="val">${fmtMoney(g.iof)}</td><td class="val">${fmtMoney(g.pagamentos)}</td><td class="val">${fmtMoney(net)}</td></tr>`;
+    html += `<tr class="tot-row${selAtual(k) ? ' selected' : ''}" data-k="${encodeURIComponent(k)}" style="cursor:pointer"><td>${labelFn(k)}</td><td>${g.count}</td><td class="val">${fmtMoney(g.compras)}</td><td class="val">${fmtMoney(g.estornos)}</td><td class="val">${fmtMoney(g.iof)}</td><td class="val">${fmtMoney(g.pagamentos)}</td><td class="val">${fmtMoney(net)}</td></tr>`;
   });
   html += '</tbody>';
   document.getElementById('totalsTable').innerHTML = html;
+  document.querySelectorAll('#totalsTable tr.tot-row').forEach(tr => tr.addEventListener('click', () => {
+    selecionar(decodeURIComponent(tr.dataset.k));
+  }));
 
   const chartEl = document.getElementById('categoryChart');
   const hintEl = document.getElementById('categoryChartHint');
@@ -647,12 +673,7 @@ function renderTotals(rows) {
       row.appendChild(track);
       row.appendChild(value);
 
-      row.addEventListener('click', () => {
-        const sel = document.getElementById('categoryFilter');
-        sel.value = (sel.value === k) ? '' : k;
-        render();
-        document.querySelector('.table-wrap').scrollIntoView({behavior: 'smooth', block: 'start'});
-      });
+      row.addEventListener('click', () => selecionar(k));
 
       chartEl.appendChild(row);
     });
@@ -695,6 +716,11 @@ function render() {
   const filtered = getFiltered();
   const sorted = sortRows(filtered);
   renderTotals(filtered);
+  const cat = document.getElementById('categoryFilter').value, mes = document.getElementById('monthFilter').value, car = document.getElementById('cardFilter').value;
+  const temSel = !!(cat || mes || car || faturaSel);
+  document.getElementById('txWrap').style.display = temSel ? '' : 'none';
+  document.getElementById('txHint').style.display = temSel ? 'none' : '';
+  document.getElementById('txTitulo').textContent = temSel ? 'Lançamentos de ' + [cat && catLabel(cat), mes && monthLabel(mes), car, faturaSel].filter(Boolean).join(' · ') : '';
   renderRows(sorted);
   updateSortHeaders();
 }
@@ -879,10 +905,11 @@ document.querySelectorAll('.group-toggle .chip').forEach(chip => {
     document.querySelectorAll('.group-toggle .chip').forEach(c => c.classList.remove('active'));
     chip.classList.add('active');
     groupBy = chip.dataset.group;
+    ['monthFilter','cardFilter','categoryFilter'].forEach(id => document.getElementById(id).value = '');
+    faturaSel = '';
     render();
   });
 });
-document.querySelector('.group-toggle .chip[data-group=none]').classList.add('active');
 
 ['searchBox'].forEach(id => document.getElementById(id).addEventListener('input', render));
 ['bankFilter','cardFilter','monthFilter','categoryFilter'].forEach(id => document.getElementById(id).addEventListener('change', render));
@@ -896,6 +923,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   document.getElementById('cardFilter').value = '';
   document.getElementById('monthFilter').value = '';
   document.getElementById('categoryFilter').value = '';
+  faturaSel = '';
   activeTypes.clear();
   document.querySelectorAll('.chip[data-type]').forEach(c => c.classList.remove('active'));
   groupBy = 'category';
