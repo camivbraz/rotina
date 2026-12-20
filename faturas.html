@@ -73,6 +73,30 @@
   .mes-bar-itau { background: var(--itau-color); height: 100%; }
   .mes-bar-nubank { background: var(--nubank-color); height: 100%; }
   .itau-label { color: var(--itau-color); }
+  .fc-wrap { padding: 20px 28px 8px; }
+  .fc-wrap h2 { margin: 0 0 10px; font-size: 17px; font-weight: 650; }
+  .fc-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
+  .fc-tab { flex: 0 0 auto; border: 1px solid var(--border); background: var(--panel); border-radius: 10px; padding: 8px 12px; cursor: pointer; text-align: left; font-family: inherit; }
+  .fc-tab .m { font-size: 13px; font-weight: 650; color: var(--text); }
+  .fc-tab .v { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .fc-tab.ativo { background: var(--text); border-color: var(--text); }
+  .fc-tab.ativo .m, .fc-tab.ativo .v { color: #fff; }
+  .fc-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .fc-total { font-size: 26px; font-weight: 700; }
+  .fc-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+  .fc-row { border-bottom: 1px solid var(--border); }
+  .fc-line { display: grid; grid-template-columns: minmax(120px, 190px) 1fr auto; gap: 10px; align-items: center; padding: 8px 2px; cursor: pointer; }
+  .fc-line .nome { font-size: 14px; }
+  .fc-line .nome small { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+  .fc-track { height: 14px; background: var(--panel2); border-radius: 3px; overflow: hidden; display: flex; }
+  .fc-track .i { background: var(--itau-color); }
+  .fc-track .n { background: var(--nubank-color); }
+  .fc-line .val { font-size: 14px; font-weight: 650; text-align: right; white-space: nowrap; }
+  .fc-line .val small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+  .fc-itens { display: none; padding: 0 2px 10px; font-size: 13px; }
+  .fc-row.aberto .fc-itens { display: block; }
+  .fc-itens div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: 1px dashed rgba(0,0,0,0.06); }
+  @media (max-width: 600px) { .fc-wrap { padding: 16px 14px 6px; } .fc-line { grid-template-columns: 1fr auto; } .fc-track { grid-column: 1 / -1; order: 3; } }
   .nubank-label { color: var(--nubank-color); }
   .bank-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 2px; vertical-align: middle; }
   .bank-dot.itau { background: var(--itau-color); }
@@ -217,16 +241,6 @@
   .totals-table-wrap { overflow-x: auto; }
 
   .cat-chart { margin-bottom: 10px; }
-  .catmes-wrap { margin: 4px 0 14px; }
-  .catmes-wrap h3 { font-size: 14px; margin: 14px 0 2px; font-weight: 650; }
-  .catmes-scroll { overflow-x: auto; border: 1px solid var(--border, #e6d9d2); border-radius: 8px; }
-  table.catmes { border-collapse: collapse; font-size: 12.5px; white-space: nowrap; }
-  table.catmes th, table.catmes td { padding: 6px 9px; text-align: right; border-bottom: 1px solid rgba(0,0,0,0.05); }
-  table.catmes th { position: sticky; top: 0; background: #f5ece8; font-weight: 600; }
-  table.catmes td:first-child, table.catmes th:first-child { position: sticky; left: 0; text-align: left; background: #fdfaf8; z-index: 1; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
-  table.catmes th:first-child { background: #f5ece8; z-index: 2; }
-  table.catmes tr.total td { font-weight: 700; border-top: 2px solid rgba(0,0,0,0.12); }
-  table.catmes td.vazio { color: #c9bdb6; }
   .cat-bar-row {
     display: flex;
     align-items: center;
@@ -310,6 +324,12 @@
   <div class="subtitle">Dados extraídos e verificados linha a linha dos PDFs originais (20 faturas, nov/2025–jan/2027) · atualizado em 20/12/2026</div>
 </header>
 
+<section class="fc-wrap">
+  <h2>Minhas faturas por categoria</h2>
+  <div class="fc-tabs" id="fcTabs"></div>
+  <div id="fcBody"></div>
+</section>
+
 <section class="installments-wrap">
   <h2>Parcelas em andamento — compromissos futuros ainda não cobrados</h2>
   <div class="summary-row" id="installmentsSummary"></div>
@@ -378,11 +398,6 @@
   <div class="totals-panel" id="totalsPanel">
     <div class="cat-chart" id="categoryChart" style="display:none;"></div>
     <div class="count muted" id="categoryChartHint" style="display:none; margin-bottom:8px;">Clique numa categoria para ver as transações dela na tabela abaixo. Clique de novo pra tirar o filtro.</div>
-    <div class="catmes-wrap" id="catMesWrap" style="display:none;">
-      <h3>Gasto por categoria em cada mês</h3>
-      <div class="count muted" style="margin-bottom:6px;">Mês da fatura (vencimento), mais recente à esquerda. Parcela conta no mês em que foi cobrada. Valor líquido: compras + IOF − estornos. Arraste pro lado pra ver os meses anteriores.</div>
-      <div class="catmes-scroll"><table class="catmes" id="catMesTable"></table></div>
-    </div>
     <button class="detail-toggle" id="catTableToggle" type="button" style="display:none;">Ver tabela <span class="arrow">▾</span></button>
     <div class="totals-table-wrap" id="totalsTableWrap">
       <table class="totals-table" id="totalsTable"></table>
@@ -553,31 +568,6 @@ function renderSummary(rows) {
   ).join('');
 }
 
-function renderCatMes(rows, catKeys) {
-  const cell = {}, colTot = {};
-  rows.forEach(d => {
-    if (d.type === 'pagamento') return;
-    const m = monthKey(d.venc), c = d.category;
-    cell[c] = cell[c] || {};
-    cell[c][m] = (cell[c][m] || 0) + d.value;
-    colTot[m] = (colTot[m] || 0) + d.value;
-  });
-  const meses = Object.keys(colTot).sort().reverse();
-  const cats = catKeys.filter(c => cell[c]);
-  const maxCell = Math.max(1, ...cats.flatMap(c => meses.map(m => cell[c][m] || 0)));
-  const shade = v => v > 0 ? `background: rgba(190,18,60,${(0.04 + 0.30 * v / maxCell).toFixed(3)})` : '';
-  const money = v => Math.round(v).toLocaleString('pt-BR');
-  let html = '<thead><tr><th>Categoria</th>' + meses.map(m => `<th>${monthLabel(m)}</th>`).join('') + '</tr></thead><tbody>';
-  cats.forEach(c => {
-    html += `<tr><td title="${catLabel(c)}">${c === '—' ? 'IOF' : catLabel(c)}</td>` + meses.map(m => {
-      const v = cell[c][m] || 0;
-      return Math.abs(v) < 0.005 ? '<td class="vazio">—</td>' : `<td style="${shade(v)}">${money(v)}</td>`;
-    }).join('') + '</tr>';
-  });
-  html += '<tr class="total"><td>Total</td>' + meses.map(m => `<td>${money(colTot[m])}</td>`).join('') + '</tr></tbody>';
-  document.getElementById('catMesTable').innerHTML = html;
-}
-
 function renderTotals(rows) {
   const panel = document.getElementById('totalsPanel');
   if (groupBy === 'none') { panel.classList.remove('show'); return; }
@@ -617,10 +607,7 @@ function renderTotals(rows) {
   const toggleBtn = document.getElementById('catTableToggle');
   const tableWrap = document.getElementById('totalsTableWrap');
 
-  const catMesWrap = document.getElementById('catMesWrap');
   if (groupBy === 'category') {
-    catMesWrap.style.display = '';
-    renderCatMes(rows, keys);
     chartEl.style.display = '';
     hintEl.style.display = '';
     toggleBtn.style.display = '';
@@ -671,7 +658,6 @@ function renderTotals(rows) {
       chartEl.appendChild(row);
     });
   } else {
-    catMesWrap.style.display = 'none';
     chartEl.style.display = 'none';
     hintEl.style.display = 'none';
     toggleBtn.style.display = 'none';
@@ -712,6 +698,71 @@ function render() {
   renderTotals(filtered);
   renderRows(sorted);
   updateSortHeaders();
+}
+
+function renderFaturaCategorias() {
+  const it = INSTALLMENTS.itau, nu = INSTALLMENTS.nubank;
+  const venc = it.fatura_fechada_venc.split('/').reverse().join('-');  // 2027-01-01
+  const mesAtual = venc.slice(0,7);
+  const meses = {};
+  const add = (mes, bank, cat, desc, valor) => {
+    const m = meses[mes] = meses[mes] || { itau: 0, nu: 0, cats: {} };
+    const c = m.cats[cat] = m.cats[cat] || { itau: 0, nu: 0, itens: [] };
+    m[bank] += valor; c[bank] += valor; c.itens.push({ bank, desc, valor });
+  };
+  // fatura fechada do Itaú: lançamento a lançamento
+  DATA.filter(d => d.bank === 'Itau' && d.venc === venc && d.type !== 'pagamento')
+      .forEach(d => add(mesAtual, 'itau', d.type === 'iof' ? 'IOF' : d.category, d.desc, d.value));
+  // o que sobrou da fatura anterior (pago a menos) entra no total da fechada
+  const dif = Math.round((it.fatura_fechada - (meses[mesAtual] ? meses[mesAtual].itau : 0)) * 100) / 100;
+  if (Math.abs(dif) >= 0.01) add(mesAtual, 'itau', 'Saldo da fatura anterior', 'valor que ficou da fatura anterior (sem juros)', dif);
+  // meses seguintes do Itaú: parcelas já contratadas
+  (it.parcelas_futuras_por_mes || []).forEach(m => m.itens.forEach(x => add(m.mes, 'itau', x.category, x.desc, x.valor)));
+  // Nubank: projeção pelas parcelas
+  (nu.parcelas_futuras_por_mes || []).forEach(m => m.itens.forEach(x => add(m.mes, 'nu', x.category, x.desc, x.valor)));
+  const chaves = Object.keys(meses).sort();
+  let sel = chaves[0];
+  const nomes = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const rotulo = k => { const [y, m] = k.split('-'); return `${nomes[+m - 1]}/${y.slice(2)}`; };
+  const total = k => meses[k].itau + meses[k].nu;
+
+  function desenha() {
+    document.getElementById('fcTabs').innerHTML = chaves.map(k => `
+      <button type="button" class="fc-tab ${k === sel ? 'ativo' : ''}" data-k="${k}">
+        <div class="m">${rotulo(k)}${k === mesAtual ? ' · fechada' : ''}</div>
+        <div class="v">${fmtMoney(total(k))}</div>
+      </button>`).join('');
+    document.querySelectorAll('.fc-tab').forEach(b => b.onclick = () => { sel = b.dataset.k; desenha(); });
+
+    const m = meses[sel];
+    const cats = Object.entries(m.cats).filter(([, c]) => Math.abs(c.itau + c.nu) >= 0.005)
+                       .sort((a, b) => (b[1].itau + b[1].nu) - (a[1].itau + a[1].nu));
+    const max = Math.max(1, ...cats.map(([, c]) => c.itau + c.nu));
+    const sub = sel === mesAtual
+      ? `Itaú fechada em 17/12, vence ${it.fatura_fechada_venc} — todos os lançamentos. Nubank é projeção pelas parcelas.`
+      : `Só parcelas já contratadas — compras novas ainda vão somar aqui. Nubank é projeção pelas parcelas.`;
+    document.getElementById('fcBody').innerHTML = `
+      <div class="fc-head">
+        <div class="fc-total">${fmtMoney(total(sel))}</div>
+        <div class="muted" style="font-size:13px;"><span class="itau-label"><span class="bank-dot itau"></span>Itaú ${fmtMoney(m.itau)}</span> &nbsp; <span class="nubank-label"><span class="bank-dot nubank"></span>Nubank ${fmtMoney(m.nu)}</span></div>
+      </div>
+      <div class="fc-sub">${sub} Toque numa categoria pra ver o que tem nela.</div>
+      ${cats.map(([nome, c]) => {
+        const v = c.itau + c.nu, pct = (v / total(sel) * 100);
+        const itens = c.itens.slice().sort((a, b) => b.valor - a.valor).map(x =>
+          `<div><span class="${x.bank === 'itau' ? 'itau' : 'nubank'}-label">${x.desc}</span><span>${fmtMoney(x.valor)}</span></div>`).join('');
+        return `<div class="fc-row">
+          <div class="fc-line">
+            <div class="nome">${nome === 'IOF' ? 'IOF' : catLabel(nome)}<small>(${c.itens.length})</small></div>
+            <div class="fc-track"><div class="i" style="width:${Math.max(0, c.itau) / max * 100}%"></div><div class="n" style="width:${Math.max(0, c.nu) / max * 100}%"></div></div>
+            <div class="val">${fmtMoney(v)}<small>${pct.toFixed(0)}%</small></div>
+          </div>
+          <div class="fc-itens">${itens}</div>
+        </div>`;
+      }).join('')}`;
+    document.querySelectorAll('.fc-line').forEach(l => l.onclick = () => l.parentElement.classList.toggle('aberto'));
+  }
+  desenha();
 }
 
 function renderInstallments() {
@@ -860,6 +911,7 @@ document.querySelectorAll('.group-toggle .chip').forEach(c => c.classList.remove
 document.querySelector('.group-toggle .chip[data-group=category]').classList.add('active');
 render();
 renderInstallments();
+renderFaturaCategorias();
 
 document.getElementById('installmentsDetailToggle').addEventListener('click', function() {
   var detail = document.getElementById('installmentsDetail');
