@@ -342,8 +342,6 @@
 </section>
 
 
-<div class="summary-row" id="summaryRow"></div>
-
 <div class="controls">
   <input type="text" id="searchBox" placeholder="Buscar por descrição, fatura, cartão...">
   <select id="bankFilter">
@@ -667,7 +665,6 @@ function updateSortHeaders() {
 function render() {
   const filtered = getFiltered();
   const sorted = sortRows(filtered);
-  renderSummary(filtered);
   renderTotals(filtered);
   renderRows(sorted);
   updateSortHeaders();
