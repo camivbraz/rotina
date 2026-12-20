@@ -485,7 +485,7 @@ function populateFilters() {
     cardSel.appendChild(o);
   });
 
-  const months = [...new Set(DATA.map(d => monthKey(d.date)))].sort();
+  const months = [...new Set(DATA.map(d => monthKey(d.venc)))].sort();
   const monthSel = document.getElementById('monthFilter');
   months.forEach(m => {
     const o = document.createElement('option');
@@ -530,7 +530,7 @@ function getFiltered() {
   return DATA.filter(d => {
     if (bank && d.bank !== bank) return false;
     if (card && d.card !== card) return false;
-    if (month && monthKey(d.date) !== month) return false;
+    if (month && monthKey(d.venc) !== month) return false;
     if (category && d.category !== category) return false;
     if (faturaSel && d.fatura !== faturaSel) return false;
     if (activeTypes.size && !activeTypes.has(d.type)) return false;
@@ -594,7 +594,7 @@ function renderTotals(rows) {
   const panel = document.getElementById('totalsPanel');
   if (groupBy === 'none') { panel.classList.remove('show'); return; }
   panel.classList.add('show');
-  const keyFn = groupBy === 'month' ? (d => monthKey(d.date)) :
+  const keyFn = groupBy === 'month' ? (d => monthKey(d.venc)) :
                 groupBy === 'card' ? (d => d.card) :
                 groupBy === 'category' ? (d => d.category) :
                 (d => d.fatura);
